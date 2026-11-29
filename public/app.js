@@ -249,6 +249,25 @@ form.addEventListener('submit', async (event) => {
 
 print.addEventListener('click', () => window.print());
 
+function pdfFilename() {
+  const parts = [artwork.value, artist.value]
+    .map(value => value.normalize().replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, '-').trim().replace(/^\.+|[. ]+$/g, ''))
+    .filter(Boolean);
+  if (!parts.length) return '전시-QR-A4.pdf';
+
+  const encoder = new TextEncoder();
+  const maximumBytes = 230 / parts.length;
+  const names = parts.map(part => {
+    let name = '';
+    for (const character of part) {
+      if (encoder.encode(name + character).length > maximumBytes) break;
+      name += character;
+    }
+    return name.replace(/[. ]+$/g, '');
+  });
+  return `${names.join(' - ')} - QR-A4.pdf`;
+}
+
 save.addEventListener('click', () => {
   showError('');
   try {
@@ -256,7 +275,7 @@ save.addEventListener('click', () => {
     for (const { x, y } of positions) pdf.addImage(image, 'PNG', x, y, tileWidth, tileHeight, 'qr-label');
     pdf.setDrawColor(136).setLineWidth(cutLineWidth);
     for (const guide of guides) pdf.line(...guide);
-    pdf.save('전시-QR-A4.pdf');
+    pdf.save(pdfFilename());
   } catch {
     showError('PDF를 저장할 수 없습니다. 바로 인쇄에서 PDF로 저장할 수 있습니다.');
   }
