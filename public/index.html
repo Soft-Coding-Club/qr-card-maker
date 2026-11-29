@@ -32,12 +32,9 @@
           <input id="qr-version" type="range" min="2" max="8" value="6" aria-describedby="qr-version-help">
           <p class="hint version-help" id="qr-version-help">낮은 버전은 칸이 커서 스캔하기 쉽고, 높은 버전은 더 긴 링크를 담을 수 있어요. 필요한 버전이 선택값보다 높으면 자동으로 올립니다.</p>
         </div>
-        <div class="paper-controls">
-          <div class="paper-picker">
-            <label for="paper-color">종이색</label>
-            <input id="paper-color" type="color" value="#ffffff">
-          </div>
-          <label class="print-color"><input id="print-color" type="checkbox"> 배경색도 인쇄</label>
+        <div class="paper-picker">
+          <label for="paper-color">종이색</label>
+          <input id="paper-color" type="color" value="#ffffff" aria-describedby="sticker-help">
         </div>
         <button class="generate" type="submit">QR 만들기</button>
         <p id="error" role="alert" hidden></p>
@@ -60,7 +57,7 @@
           <use href="#tile" y="25.5"/>
           <image href="./sticker.svg" x="10.5" width="30" height="30"/>
         </svg>
-        <p class="hint">스티커는 미리보기에만 표시됩니다.</p>
+        <p class="hint" id="sticker-help">종이색과 스티커는 이 미리보기에만 표시됩니다.</p>
       </section>
       <section class="preview" aria-labelledby="preview-title">
         <header>
@@ -72,7 +69,6 @@
             <defs>
               <image id="tile"/>
             </defs>
-            <rect id="sheet-paper" width="210" height="297" fill="#fff"/>
             <g id="copies"></g>
             <path id="cut-lines" fill="none" stroke="#888" stroke-width="0.15"/>
           </svg>

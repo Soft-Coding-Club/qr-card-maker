@@ -5,9 +5,7 @@ const artist = document.querySelector('#artist');
 const version = document.querySelector('#qr-version');
 const versionValue = document.querySelector('#qr-version-value');
 const paperColor = document.querySelector('#paper-color');
-const printColor = document.querySelector('#print-color');
 const cardPaper = document.querySelector('#card-paper');
-const sheetPaper = document.querySelector('#sheet-paper');
 const stickerPreview = document.querySelector('#sticker-preview');
 const generate = form.querySelector('button');
 const print = document.querySelector('#print');
@@ -79,8 +77,6 @@ function updatePreview() {
 
 function updatePaperColor() {
   cardPaper.setAttribute('fill', paperColor.value);
-  sheetPaper.setAttribute('fill', paperColor.value);
-  document.body.classList.toggle('print-color', printColor.checked);
 }
 
 function showError(message) {
@@ -159,7 +155,7 @@ function makeTile(modules, caption) {
 }
 
 form.addEventListener('input', (event) => {
-  if (event.target === paperColor || event.target === printColor) {
+  if (event.target === paperColor) {
     updatePaperColor();
     return;
   }
@@ -242,10 +238,6 @@ save.addEventListener('click', () => {
   showError('');
   try {
     const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: [paper.width, paper.height], compress: true });
-    if (printColor.checked) {
-      pdf.setFillColor(paperColor.value);
-      pdf.rect(0, 0, paper.width, paper.height, 'F');
-    }
     for (const { x, y } of positions) pdf.addImage(image, 'PNG', x, y, tileWidth, tileHeight, 'qr-label');
     pdf.setDrawColor(136).setLineWidth(cutLineWidth);
     for (const guide of guides) pdf.line(...guide);

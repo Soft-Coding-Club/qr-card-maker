@@ -40,11 +40,9 @@ input::placeholder { color: #6d6d6d; }
 .version-control { margin-top: 16px; }
 .version-control label { display: flex; justify-content: space-between; }
 .version-control input { display: block; min-height: 24px; margin: 0; padding: 0; accent-color: #181818; }
-.paper-controls, .paper-picker, .print-color { display: flex; align-items: center; gap: 8px; }
-.paper-controls { flex-wrap: wrap; justify-content: space-between; margin-top: 16px; }
-.paper-controls label { margin: 0; }
+.paper-picker { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+.paper-picker label { margin: 0; }
 #paper-color { width: 42px; min-height: 32px; padding: 3px; cursor: pointer; }
-#print-color { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #181818; }
 button { border-color: #181818; color: #181818; cursor: pointer; font-weight: 650; }
 button:enabled:hover { background: #eee; }
 button:disabled { border-color: #b6b6b6; background: #f5f5f5; color: #707070; cursor: default; }
@@ -61,7 +59,6 @@ button:disabled { border-color: #b6b6b6; background: #f5f5f5; color: #707070; cu
 h2 { font-size: 1rem; }
 .paper { position: relative; background: #fff; box-shadow: 0 1px 4px #18181822; }
 #sheet, #sticker-preview { display: block; width: 100%; height: auto; }
-#sheet-paper { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 #sticker-preview { max-width: 225px; margin-inline: auto; }
 #empty { position: absolute; top: 50%; left: 50%; width: max-content; max-width: 90%; transform: translate(-50%, -50%); padding: 10px 16px; border: 1px solid #dfdfdf; border-radius: 4px; background: white; color: #545454; font-size: 0.875rem; text-align: center; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -80,7 +77,7 @@ h2 { font-size: 1rem; }
   :root { background: white; }
   main { display: block; padding: 0; }
   .previews { display: block; }
-  .controls, .sticker-preview, .preview header, #empty, #status, body:not(.ready) .preview, body:not(.print-color) #sheet-paper { display: none; }
+  .controls, .sticker-preview, .preview header, #empty, #status, body:not(.ready) .preview { display: none; }
   .paper { box-shadow: none; }
   #sheet { width: 210mm; height: auto; }
 }
