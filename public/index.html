@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="전시 작품의 QR 라벨을 A4 한 장에 20개 배치하고 인쇄하거나 PDF로 저장하세요.">
+  <title>전시 QR 인쇄</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./vendor/qrcode.js"></script>
+  <script defer src="./vendor/jspdf.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <section class="controls" aria-label="QR 라벨 설정">
+      <form id="details">
+        <label for="link">작품 링크</label>
+        <input id="link" type="url" inputmode="url" autocomplete="off" placeholder="https://example.com/artwork" required>
+        <div class="names">
+          <div>
+            <label for="artwork">작품명 <span>(선택)</span></label>
+            <input id="artwork" type="text" maxlength="100" placeholder="작품명 입력">
+          </div>
+          <div>
+            <label for="artist">작가명 <span>(선택)</span></label>
+            <input id="artist" type="text" maxlength="60" placeholder="작가명 입력">
+          </div>
+        </div>
+        <button class="generate" type="submit">QR 만들기</button>
+        <p id="error" role="alert" hidden></p>
+      </form>
+      <div class="actions">
+        <button id="print" type="button" disabled>바로 인쇄</button>
+        <button id="save" type="button" disabled>PDF 저장</button>
+      </div>
+      <p class="hint">인쇄할 때 A4 · 배율 100%로 설정하세요.</p>
+    </section>
+
+    <section class="preview" aria-labelledby="preview-title">
+      <header>
+        <h2 id="preview-title">인쇄 미리보기</h2>
+        <p>A4 · 20개 · QR 최대 50.8 × 50.8 mm</p>
+      </header>
+      <div class="paper">
+        <svg id="sheet" viewBox="0 0 210 297" role="img" aria-label="A4 QR 라벨 20개 배치">
+          <defs>
+            <image id="tile"/>
+          </defs>
+          <g id="copies"></g>
+          <path id="cut-lines" fill="none" stroke="#888" stroke-width="0.15"/>
+        </svg>
+        <p id="empty">QR을 만들면 여기에 표시됩니다.</p>
+      </div>
+      <p class="sr-only" id="status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

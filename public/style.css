@@ -1,0 +1,69 @@
+:root {
+  color: #181818;
+  background: #f3f3f3;
+  font: 16px/1.5 system-ui, sans-serif;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+p, h2 { margin: 0; }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 510px);
+  align-items: start;
+  justify-content: center;
+  gap: clamp(36px, 7vw, 104px);
+  padding: clamp(28px, 6vw, 80px) 24px;
+}
+
+.controls { border-top: 3px solid; padding-top: 22px; }
+label { display: block; margin-bottom: 7px; font-size: 0.875rem; font-weight: 650; }
+label span { color: #5b5b5b; font-weight: 400; }
+
+input, button {
+  width: 100%;
+  min-height: 45px;
+  border: 1px solid #b6b6b6;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+input::placeholder { color: #6d6d6d; }
+:focus-visible { outline: 2px solid #181818; outline-offset: 3px; }
+.names, .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.names { margin-top: 16px; }
+button { border-color: #181818; color: #181818; cursor: pointer; font-weight: 650; }
+button:enabled:hover { background: #eee; }
+button:disabled { border-color: #b6b6b6; background: #f5f5f5; color: #707070; cursor: default; }
+.generate { margin-top: 22px; background: #181818; color: #fff; }
+.generate:enabled:hover { background: #333; }
+.actions { margin-top: 10px; }
+.hint, .preview header p { color: #545454; font-size: 0.875rem; }
+.hint, #error { margin-top: 12px; }
+#error { color: #a2291f; font-size: 0.875rem; }
+
+.preview header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+h2 { font-size: 1rem; }
+.paper { position: relative; background: #fff; box-shadow: 0 1px 4px #18181822; }
+#sheet { display: block; width: 100%; height: auto; }
+#empty { position: absolute; top: 50%; left: 50%; width: max-content; max-width: 90%; transform: translate(-50%, -50%); padding: 10px 16px; border: 1px solid #dfdfdf; border-radius: 4px; background: white; color: #545454; font-size: 0.875rem; text-align: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 510px); padding-inline: 18px; }
+}
+
+@page { size: A4 portrait; margin: 0; }
+
+@media print {
+  :root { background: white; }
+  main { display: block; padding: 0; }
+  .controls, .preview header, #empty, #status, body:not(.ready) .preview { display: none; }
+  .paper { box-shadow: none; }
+  #sheet { width: 210mm; height: auto; }
+}
