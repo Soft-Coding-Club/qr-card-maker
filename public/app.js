@@ -167,9 +167,10 @@ form.addEventListener('submit', async (event) => {
   generate.disabled = true;
   try {
     const options = { errorCorrectionLevel: 'M' };
+    const minimumVersion = 6;
     let qr = QRCode.create(url.href, options);
     // A denser grid uses less physical space for the required four-module border.
-    if (qr.version < 10) qr = QRCode.create(url.href, { ...options, version: 10 });
+    if (qr.version < minimumVersion) qr = QRCode.create(url.href, { ...options, version: minimumVersion });
     const { modules } = qr;
     if (modules.size > 77) {
       showError('이 크기로 읽기에는 링크가 너무 깁니다. 더 짧은 링크를 입력하세요.');
