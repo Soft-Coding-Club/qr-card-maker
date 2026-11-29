@@ -27,6 +27,10 @@
             <input id="artist" type="text" maxlength="60" placeholder="작가명 입력">
           </div>
         </div>
+        <div class="version-control">
+          <label for="qr-version">QR 버전 <output id="qr-version-value" for="qr-version">6</output></label>
+          <input id="qr-version" type="range" min="1" max="31" value="6">
+        </div>
         <button class="generate" type="submit">QR 만들기</button>
         <p id="error" role="alert" hidden></p>
       </form>
@@ -40,7 +44,7 @@
     <section class="preview" aria-labelledby="preview-title">
       <header>
         <h2 id="preview-title">인쇄 미리보기</h2>
-        <p>A4 · 20개 · QR 최대 50.8 × 50.8 mm</p>
+        <p>A4 · 20개 · QR 48 × 48 mm</p>
       </header>
       <div class="paper">
         <svg id="sheet" viewBox="0 0 210 297" role="img" aria-label="A4 QR 라벨 20개 배치">

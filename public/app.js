@@ -2,6 +2,8 @@ const form = document.querySelector('#details');
 const link = document.querySelector('#link');
 const artwork = document.querySelector('#artwork');
 const artist = document.querySelector('#artist');
+const version = document.querySelector('#qr-version');
+const versionValue = document.querySelector('#qr-version-value');
 const generate = form.querySelector('button');
 const print = document.querySelector('#print');
 const save = document.querySelector('#save');
@@ -14,43 +16,50 @@ const liveStatus = document.querySelector('#status');
 
 const paper = { width: 210, height: 297 };
 const tileWidth = 51;
-const tileHeight = 54.8;
-const qrInset = 0.1;
-const maxQrSize = tileWidth - 2 * qrInset;
+const captionMargin = 1.4;
+const cutLineWidth = 0.15;
+const qrInset = 1.5;
+const qrSize = tileWidth - 2 * qrInset;
 const columns = 4;
 const rows = 5;
 const positions = [];
 const leftMargin = (paper.width - columns * tileWidth) / 2;
-const topMargin = (paper.height - rows * tileHeight) / 2;
 const rightEdge = paper.width - leftMargin;
-const bottomEdge = paper.height - topMargin;
 const guides = [];
 const captionFamily = '"Noto Sans KR", system-ui, sans-serif';
 let image;
 let generation = 0;
+let tileHeight = 54.8;
 
 tile.setAttribute('width', tileWidth);
-tile.setAttribute('height', tileHeight);
-for (let row = 0; row < rows; row++) {
-  for (let column = 0; column < columns; column++) {
-    const position = { x: leftMargin + column * tileWidth, y: topMargin + row * tileHeight };
-    positions.push(position);
-    const copy = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    copy.setAttribute('x', position.x);
-    copy.setAttribute('y', position.y);
-    copy.setAttribute('href', '#tile');
-    copies.append(copy);
+function layoutSheet() {
+  const topMargin = (paper.height - rows * tileHeight) / 2;
+  const bottomEdge = paper.height - topMargin;
+  positions.length = 0;
+  guides.length = 0;
+  copies.replaceChildren();
+  tile.setAttribute('height', tileHeight);
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const position = { x: leftMargin + column * tileWidth, y: topMargin + row * tileHeight };
+      positions.push(position);
+      const copy = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+      copy.setAttribute('x', position.x);
+      copy.setAttribute('y', position.y);
+      copy.setAttribute('href', '#tile');
+      copies.append(copy);
+    }
   }
+  for (let column = 0; column <= columns; column++) {
+    const x = leftMargin + column * tileWidth;
+    guides.push([x, topMargin, x, bottomEdge]);
+  }
+  for (let row = 0; row <= rows; row++) {
+    const y = topMargin + row * tileHeight;
+    guides.push([leftMargin, y, rightEdge, y]);
+  }
+  cutLines.setAttribute('d', guides.map(([x1, y1, x2, y2]) => `M${x1} ${y1}L${x2} ${y2}`).join(' '));
 }
-for (let column = 0; column <= columns; column++) {
-  const x = leftMargin + column * tileWidth;
-  guides.push([x, topMargin, x, bottomEdge]);
-}
-for (let row = 0; row <= rows; row++) {
-  const y = topMargin + row * tileHeight;
-  guides.push([leftMargin, y, rightEdge, y]);
-}
-cutLines.setAttribute('d', guides.map(([x1, y1, x2, y2]) => `M${x1} ${y1}L${x2} ${y2}`).join(' '));
 
 function updatePreview() {
   document.body.classList.toggle('ready', Boolean(image));
@@ -71,33 +80,33 @@ function measureRun(context, run, size) {
   return { ...run, font, size, bounds: context.measureText(run.text) };
 }
 
-function drawCaption(context, caption, qrEdge) {
+function fitCaption(context, caption) {
   const gap = caption.length === 2 ? 0.7 : 0;
   const width = tileWidth - 1.5 - gap;
   const maxSize = 6;
   context.textAlign = 'left';
   const initial = caption.map(run => measureRun(context, run, maxSize));
-  const fitted = initial.map((run, index) => {
-    const otherWidth = initial[1 - index]?.bounds.width ?? 0;
-    const budget = Math.max(width / caption.length, width - otherWidth);
-    const size = Math.min(maxSize, Math.max(2.2, maxSize * budget / Math.max(run.bounds.width, 1)));
-    return { ...measureRun(context, run, size), budget };
-  });
+  const advance = runs => runs.reduce((sum, run) => sum + run.bounds.width, 0);
   const ascent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxAscent));
   const descent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxDescent));
-  const top = qrEdge + 0.15;
-  const height = tileHeight - top - 0.25;
-  const scale = Math.min(1, height / Math.max(ascent(fitted) + descent(fitted), 1));
-  const runs = fitted.map(run => measureRun(context, run, run.size * scale));
-  const runWidth = run => Math.min(run.bounds.width, run.budget);
-  const totalWidth = runs.reduce((sum, run) => sum + runWidth(run), gap);
-  const baseline = top + ascent(runs);
-  let x = (tileWidth - totalWidth) / 2;
-  for (const run of runs) {
-    const { text, font, budget } = run;
+  const fitWidth = Math.max(2.2, maxSize * width / Math.max(advance(initial), 1));
+  const fitHeight = maxSize * 3.5 / Math.max(ascent(initial) + descent(initial), 1);
+  const size = Math.min(maxSize, fitWidth, fitHeight);
+  const runs = caption.map(run => measureRun(context, run, size));
+  const scale = Math.min(1, width / Math.max(advance(runs), 1));
+  return { runs, gap, scale, width: advance(runs) * scale + gap, ascent: ascent(runs), descent: descent(runs) };
+}
+
+function drawCaption(context, caption, top) {
+  const { runs, gap, scale, width, ascent } = caption;
+  const baseline = top + ascent;
+  let x = (tileWidth - width) / 2;
+  context.textAlign = 'left';
+  for (const { text, font, bounds } of runs) {
+    const runWidth = bounds.width * scale;
     context.font = font;
-    context.fillText(text, x, baseline, budget);
-    x += runWidth(run) + gap;
+    context.fillText(text, x, baseline, runWidth);
+    x += runWidth + gap;
   }
 }
 
@@ -105,40 +114,53 @@ function makeTile(modules, caption) {
   const pixelsPerMm = 20;
   const canvas = document.createElement('canvas');
   canvas.width = tileWidth * pixelsPerMm;
-  canvas.height = tileHeight * pixelsPerMm;
   const context = canvas.getContext('2d');
   context.scale(pixelsPerMm, pixelsPerMm);
+  const fitted = caption.length ? fitCaption(context, caption) : null;
+  const qrBottom = qrInset + qrSize;
+  const inkHeight = fitted ? fitted.ascent + fitted.descent : 0;
+  canvas.height = fitted
+    ? Math.ceil((qrBottom + inkHeight + 2 * captionMargin + cutLineWidth / 2) * pixelsPerMm)
+    : canvas.width;
+  const height = canvas.height / pixelsPerMm;
+  context.scale(pixelsPerMm, pixelsPerMm);
   context.fillStyle = '#fff';
-  context.fillRect(0, 0, tileWidth, tileHeight);
+  context.fillRect(0, 0, tileWidth, height);
 
-  const quietZone = 4;
-  const moduleCount = modules.size + 2 * quietZone;
-  const unit = maxQrSize / moduleCount;
-  const qrTop = caption.length ? qrInset : (tileHeight - maxQrSize) / 2;
-  const edge = (origin, index) => Math.round((origin + (index + quietZone) * unit) * pixelsPerMm) / pixelsPerMm;
+  const unit = qrSize / modules.size;
+  const edge = index => Math.round((qrInset + index * unit) * pixelsPerMm) / pixelsPerMm;
   context.fillStyle = '#000';
   for (let row = 0; row < modules.size; row++) {
-    const y = edge(qrTop, row);
+    const y = edge(row);
     for (let column = 0; column < modules.size; column++) {
       if (!modules.get(row, column)) continue;
-      const x = edge(qrInset, column);
-      context.fillRect(x, y, edge(qrInset, column + 1) - x, edge(qrTop, row + 1) - y);
+      const x = edge(column);
+      context.fillRect(x, y, edge(column + 1) - x, edge(row + 1) - y);
     }
   }
 
-  if (caption.length) {
-    drawCaption(context, caption, qrTop + maxQrSize);
+  if (fitted) {
+    const captionTop = (qrBottom + height - cutLineWidth / 2 - inkHeight) / 2;
+    drawCaption(context, fitted, captionTop);
   }
-  return canvas.toDataURL('image/png');
+  return { height, image: canvas.toDataURL('image/png') };
 }
 
-form.addEventListener('input', () => {
+form.addEventListener('input', (event) => {
+  if (event.target === version) {
+    versionValue.value = version.value;
+    return;
+  }
   generation++;
   generate.disabled = false;
   image = undefined;
   updatePreview();
   showError('');
   liveStatus.textContent = '';
+});
+
+version.addEventListener('change', () => {
+  if (image || generate.disabled) form.requestSubmit();
 });
 
 form.addEventListener('submit', async (event) => {
@@ -165,18 +187,13 @@ form.addEventListener('submit', async (event) => {
 
   const currentGeneration = ++generation;
   generate.disabled = true;
+  image = undefined;
+  updatePreview();
   try {
     const options = { errorCorrectionLevel: 'M' };
-    const minimumVersion = 6;
     let qr = QRCode.create(url.href, options);
-    // A denser grid uses less physical space for the required four-module border.
-    if (qr.version < minimumVersion) qr = QRCode.create(url.href, { ...options, version: minimumVersion });
-    const { modules } = qr;
-    if (modules.size > 77) {
-      showError('이 크기로 읽기에는 링크가 너무 깁니다. 더 짧은 링크를 입력하세요.');
-      link.focus();
-      return;
-    }
+    const requested = Number(version.value);
+    if (qr.version < requested) qr = QRCode.create(url.href, { ...options, version: requested });
     const title = artwork.value.trim();
     const name = artist.value.trim();
     const caption = [];
@@ -187,7 +204,11 @@ form.addEventListener('submit', async (event) => {
         document.fonts.load(`${weight} 16px "Noto Sans KR"`, text)));
     }
     if (currentGeneration !== generation) return;
-    image = makeTile(modules, caption);
+    const result = makeTile(qr.modules, caption);
+    tileHeight = result.height;
+    image = result.image;
+    version.value = versionValue.value = String(qr.version);
+    layoutSheet();
   } catch {
     if (currentGeneration !== generation) return;
     showError(url.href.length > 400 ? '링크가 너무 깁니다. 더 짧은 링크를 입력하세요.' : 'QR을 만들 수 없습니다. 페이지를 새로고침한 뒤 다시 시도하세요.');
@@ -206,7 +227,7 @@ save.addEventListener('click', () => {
   try {
     const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: [paper.width, paper.height], compress: true });
     for (const { x, y } of positions) pdf.addImage(image, 'PNG', x, y, tileWidth, tileHeight, 'qr-label');
-    pdf.setDrawColor(136).setLineWidth(0.15);
+    pdf.setDrawColor(136).setLineWidth(cutLineWidth);
     for (const guide of guides) pdf.line(...guide);
     pdf.save('전시-QR-A4.pdf');
   } catch {
@@ -214,4 +235,5 @@ save.addEventListener('click', () => {
   }
 });
 
+layoutSheet();
 updatePreview();
