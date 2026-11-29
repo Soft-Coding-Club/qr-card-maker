@@ -29,7 +29,8 @@
         </div>
         <div class="version-control">
           <label for="qr-version">QR 버전 <output id="qr-version-value" for="qr-version">6</output></label>
-          <input id="qr-version" type="range" min="2" max="8" value="6">
+          <input id="qr-version" type="range" min="2" max="8" value="6" aria-describedby="qr-version-help">
+          <p class="hint version-help" id="qr-version-help">낮은 버전은 칸이 커서 스캔하기 쉽고, 높은 버전은 더 긴 링크를 담을 수 있어요. 필요한 버전이 선택값보다 높으면 자동으로 올립니다.</p>
         </div>
         <button class="generate" type="submit">QR 만들기</button>
         <p id="error" role="alert" hidden></p>
