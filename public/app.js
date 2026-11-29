@@ -16,7 +16,7 @@ const liveStatus = document.querySelector('#status');
 
 const paper = { width: 210, height: 297 };
 const tileWidth = 51;
-const captionMargin = 1.4;
+const captionMargin = 2.8;
 const cutLineWidth = 0.15;
 const qrInset = 2.5;
 const qrSize = tileWidth - 2 * qrInset;
