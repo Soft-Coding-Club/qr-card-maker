@@ -27,10 +27,16 @@
             <input id="artist" type="text" maxlength="60" placeholder="작가명 입력">
           </div>
         </div>
-        <div class="version-control">
-          <label for="qr-version">QR 버전 <output id="qr-version-value" for="qr-version">6</output></label>
-          <input id="qr-version" type="range" min="2" max="8" value="6" aria-describedby="qr-version-help">
-          <p class="hint version-help" id="qr-version-help">낮은 버전은 칸이 커서 스캔하기 쉽고, 높은 버전은 더 긴 링크를 담을 수 있어요. 필요한 버전이 선택값보다 높으면 자동으로 올립니다.</p>
+        <label class="caption-layout"><input id="stack-caption" type="checkbox" checked> 작품명·작가명 두 줄로 배치</label>
+        <div class="correction-control">
+          <label for="qr-correction">오류 복원</label>
+          <select id="qr-correction" aria-describedby="qr-correction-help">
+            <option value="L">L · 낮음</option>
+            <option value="M" selected>M · 보통</option>
+            <option value="Q">Q · 높음</option>
+            <option value="H">H · 매우 높음</option>
+          </select>
+          <p class="hint correction-help" id="qr-correction-help">복원 수준이 높을수록 같은 내용의 코드가 커질 수 있습니다.</p>
         </div>
         <div class="paper-picker">
           <label for="paper-color">종이색</label>

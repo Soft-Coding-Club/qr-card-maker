@@ -2,8 +2,8 @@ const form = document.querySelector('#details');
 const link = document.querySelector('#link');
 const artwork = document.querySelector('#artwork');
 const artist = document.querySelector('#artist');
-const version = document.querySelector('#qr-version');
-const versionValue = document.querySelector('#qr-version-value');
+const stackCaption = document.querySelector('#stack-caption');
+const correction = document.querySelector('#qr-correction');
 const paperColor = document.querySelector('#paper-color');
 const cardPaper = document.querySelector('#card-paper');
 const stickerPreview = document.querySelector('#sticker-preview');
@@ -90,25 +90,45 @@ function measureRun(context, run, size) {
   return { ...run, font, size, bounds: context.measureText(run.text) };
 }
 
-function fitCaption(context, caption) {
-  const gap = caption.length === 2 ? 0.7 : 0;
-  const width = tileWidth - 1.5 - gap;
-  const maxSize = 6;
+function fitCaption(context, caption, stacked) {
+  const gap = stacked ? 1 : caption.length === 2 ? 0.7 : 0;
+  const width = tileWidth - 1.5 - (stacked ? 0 : gap);
+  const maxSize = 6.4;
   context.textAlign = 'left';
   const initial = caption.map(run => measureRun(context, run, maxSize));
-  const advance = runs => runs.reduce((sum, run) => sum + run.bounds.width, 0);
+  const advance = runs => stacked
+    ? Math.max(...runs.map(run => run.bounds.width))
+    : runs.reduce((sum, run) => sum + run.bounds.width, 0);
   const ascent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxAscent));
   const descent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxDescent));
+  const glyphHeight = ({ bounds }) => bounds.actualBoundingBoxAscent + bounds.actualBoundingBoxDescent;
+  const inkHeight = runs => stacked
+    ? runs.reduce((sum, run) => sum + glyphHeight(run), 0)
+    : ascent(runs) + descent(runs);
   const fitWidth = Math.max(2.2, maxSize * width / Math.max(advance(initial), 1));
-  const fitHeight = maxSize * 3.5 / Math.max(ascent(initial) + descent(initial), 1);
+  const fitHeight = maxSize * (stacked ? 5.8 : 3.8) / Math.max(inkHeight(initial), 1);
   const size = Math.min(maxSize, fitWidth, fitHeight);
   const runs = caption.map(run => measureRun(context, run, size));
   const scale = Math.min(1, width / Math.max(advance(runs), 1));
-  return { runs, gap, scale, width: advance(runs) * scale + gap, ascent: ascent(runs), descent: descent(runs) };
+  return {
+    runs, gap, scale, stacked, ascent: ascent(runs),
+    width: advance(runs) * scale + (stacked ? 0 : gap),
+    height: inkHeight(runs) + (stacked ? gap : 0),
+  };
 }
 
 function drawCaption(context, caption, top) {
-  const { runs, gap, scale, width, ascent } = caption;
+  const { runs, gap, scale, width, ascent, stacked } = caption;
+  if (stacked) {
+    context.textAlign = 'center';
+    for (const { text, font, bounds } of runs) {
+      context.font = font;
+      const baseline = top + bounds.actualBoundingBoxAscent;
+      context.fillText(text, tileWidth / 2, baseline, bounds.width * scale);
+      top = baseline + bounds.actualBoundingBoxDescent + gap;
+    }
+    return;
+  }
   const baseline = top + ascent;
   let x = (tileWidth - width) / 2;
   context.textAlign = 'left';
@@ -120,15 +140,15 @@ function drawCaption(context, caption, top) {
   }
 }
 
-function makeTile(modules, caption) {
+function makeTile(modules, caption, stacked) {
   const pixelsPerMm = 20;
   const canvas = document.createElement('canvas');
   canvas.width = tileWidth * pixelsPerMm;
   const context = canvas.getContext('2d');
   context.scale(pixelsPerMm, pixelsPerMm);
-  const fitted = caption.length ? fitCaption(context, caption) : null;
+  const fitted = caption.length ? fitCaption(context, caption, stacked) : null;
   const qrBottom = qrInset + qrSize;
-  const inkHeight = fitted ? fitted.ascent + fitted.descent : 0;
+  const inkHeight = fitted?.height ?? 0;
   canvas.height = fitted
     ? Math.ceil((qrBottom + inkHeight + 2 * captionMargin + cutLineWidth / 2) * pixelsPerMm)
     : canvas.width;
@@ -159,10 +179,7 @@ form.addEventListener('input', (event) => {
     updatePaperColor();
     return;
   }
-  if (event.target === version) {
-    versionValue.value = version.value;
-    return;
-  }
+  if (event.target === correction || event.target === stackCaption) return;
   generation++;
   generate.disabled = false;
   image = undefined;
@@ -171,9 +188,11 @@ form.addEventListener('input', (event) => {
   liveStatus.textContent = '';
 });
 
-version.addEventListener('change', () => {
-  if (image || generate.disabled) form.requestSubmit();
-});
+for (const control of [correction, stackCaption]) {
+  control.addEventListener('change', () => {
+    if (image || generate.disabled) form.requestSubmit();
+  });
+}
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -202,10 +221,7 @@ form.addEventListener('submit', async (event) => {
   image = undefined;
   updatePreview();
   try {
-    const options = { errorCorrectionLevel: 'M' };
-    let qr = QRCode.create(url.href, options);
-    const requested = Number(version.value);
-    if (qr.version < requested) qr = QRCode.create(url.href, { ...options, version: requested });
+    const qr = QRCode.create(url.href, { errorCorrectionLevel: correction.value });
     const title = artwork.value.trim();
     const name = artist.value.trim();
     const caption = [];
@@ -216,10 +232,9 @@ form.addEventListener('submit', async (event) => {
         document.fonts.load(`${weight} 16px "Noto Sans KR"`, text)));
     }
     if (currentGeneration !== generation) return;
-    const result = makeTile(qr.modules, caption);
+    const result = makeTile(qr.modules, caption, stackCaption.checked && caption.length === 2);
     tileHeight = result.height;
     image = result.image;
-    versionValue.value = qr.version === requested ? String(requested) : `${requested} · 적용 ${qr.version}`;
     layoutSheet();
   } catch {
     if (currentGeneration !== generation) return;
