@@ -18,7 +18,7 @@ const paper = { width: 210, height: 297 };
 const tileWidth = 51;
 const captionMargin = 1.4;
 const cutLineWidth = 0.15;
-const qrInset = 1.5;
+const qrInset = 2.5;
 const qrSize = tileWidth - 2 * qrInset;
 const columns = 4;
 const rows = 5;
@@ -207,7 +207,7 @@ form.addEventListener('submit', async (event) => {
     const result = makeTile(qr.modules, caption);
     tileHeight = result.height;
     image = result.image;
-    version.value = versionValue.value = String(qr.version);
+    versionValue.value = qr.version === requested ? String(requested) : `${requested} · 적용 ${qr.version}`;
     layoutSheet();
   } catch {
     if (currentGeneration !== generation) return;
