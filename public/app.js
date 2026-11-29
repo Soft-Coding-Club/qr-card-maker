@@ -4,6 +4,11 @@ const artwork = document.querySelector('#artwork');
 const artist = document.querySelector('#artist');
 const version = document.querySelector('#qr-version');
 const versionValue = document.querySelector('#qr-version-value');
+const paperColor = document.querySelector('#paper-color');
+const printColor = document.querySelector('#print-color');
+const cardPaper = document.querySelector('#card-paper');
+const sheetPaper = document.querySelector('#sheet-paper');
+const stickerPreview = document.querySelector('#sticker-preview');
 const generate = form.querySelector('button');
 const print = document.querySelector('#print');
 const save = document.querySelector('#save');
@@ -18,8 +23,9 @@ const paper = { width: 210, height: 297 };
 const tileWidth = 51;
 const captionMargin = 2.8;
 const cutLineWidth = 0.15;
-const qrInset = 2.5;
+const qrInset = 5;
 const qrSize = tileWidth - 2 * qrInset;
+const cardTop = Number(cardPaper.getAttribute('y'));
 const columns = 4;
 const rows = 5;
 const positions = [];
@@ -39,6 +45,8 @@ function layoutSheet() {
   guides.length = 0;
   copies.replaceChildren();
   tile.setAttribute('height', tileHeight);
+  cardPaper.setAttribute('height', tileHeight);
+  stickerPreview.setAttribute('viewBox', `0 0 ${tileWidth} ${cardTop + tileHeight}`);
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
       const position = { x: leftMargin + column * tileWidth, y: topMargin + row * tileHeight };
@@ -67,6 +75,12 @@ function updatePreview() {
   empty.hidden = Boolean(image);
   if (image) tile.setAttribute('href', image);
   else tile.removeAttribute('href');
+}
+
+function updatePaperColor() {
+  cardPaper.setAttribute('fill', paperColor.value);
+  sheetPaper.setAttribute('fill', paperColor.value);
+  document.body.classList.toggle('print-color', printColor.checked);
 }
 
 function showError(message) {
@@ -124,8 +138,6 @@ function makeTile(modules, caption) {
     : canvas.width;
   const height = canvas.height / pixelsPerMm;
   context.scale(pixelsPerMm, pixelsPerMm);
-  context.fillStyle = '#fff';
-  context.fillRect(0, 0, tileWidth, height);
 
   const unit = qrSize / modules.size;
   const edge = index => Math.round((qrInset + index * unit) * pixelsPerMm) / pixelsPerMm;
@@ -147,6 +159,10 @@ function makeTile(modules, caption) {
 }
 
 form.addEventListener('input', (event) => {
+  if (event.target === paperColor || event.target === printColor) {
+    updatePaperColor();
+    return;
+  }
   if (event.target === version) {
     versionValue.value = version.value;
     return;
@@ -226,6 +242,10 @@ save.addEventListener('click', () => {
   showError('');
   try {
     const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: [paper.width, paper.height], compress: true });
+    if (printColor.checked) {
+      pdf.setFillColor(paperColor.value);
+      pdf.rect(0, 0, paper.width, paper.height, 'F');
+    }
     for (const { x, y } of positions) pdf.addImage(image, 'PNG', x, y, tileWidth, tileHeight, 'qr-label');
     pdf.setDrawColor(136).setLineWidth(cutLineWidth);
     for (const guide of guides) pdf.line(...guide);
@@ -236,4 +256,5 @@ save.addEventListener('click', () => {
 });
 
 layoutSheet();
+updatePaperColor();
 updatePreview();
