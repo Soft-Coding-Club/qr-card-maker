@@ -65,40 +65,39 @@ function showError(message) {
   error.hidden = !message;
 }
 
-function measureCaption(context, caption, size) {
-  const runs = caption.map(({ text, weight }) => {
-    const font = `${weight} ${size}px ${captionFamily}`;
-    context.font = font;
-    return { text, font, bounds: context.measureText(text) };
-  });
-  return {
-    runs,
-    width: runs.reduce((width, { bounds }) => width + bounds.width, 0),
-    ascent: Math.max(...runs.map(({ bounds }) => bounds.actualBoundingBoxAscent)),
-    descent: Math.max(...runs.map(({ bounds }) => bounds.actualBoundingBoxDescent)),
-  };
+function measureRun(context, run, size) {
+  const font = `${run.weight} ${size}px ${captionFamily}`;
+  context.font = font;
+  return { ...run, font, size, bounds: context.measureText(run.text) };
 }
 
 function drawCaption(context, caption, qrBottom, quietMargin) {
-  const width = tileWidth - 2;
-  const size = 4.4;
+  const gap = caption.length === 2 ? 0.7 : 0;
+  const width = tileWidth - 1.5 - gap;
+  const maxSize = 6;
   context.textAlign = 'left';
-  const bounds = measureCaption(context, caption, size);
+  const initial = caption.map(run => measureRun(context, run, maxSize));
+  const fitted = initial.map((run, index) => {
+    const otherWidth = initial[1 - index]?.bounds.width ?? 0;
+    const budget = Math.max(width / caption.length, width - otherWidth);
+    const size = Math.min(maxSize, Math.max(2.2, maxSize * budget / Math.max(run.bounds.width, 1)));
+    return { ...measureRun(context, run, size), budget };
+  });
+  const ascent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxAscent));
+  const descent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxDescent));
   const height = tileHeight - qrBottom - 2 * quietMargin;
-  const fitWidth = size * width / Math.max(bounds.width, 1);
-  const fitHeight = size * height / Math.max(bounds.ascent + bounds.descent, 1);
-  const fitted = measureCaption(context, caption, Math.min(size, Math.max(2.2, fitWidth), fitHeight));
-  const baseline = (qrBottom + tileHeight + fitted.ascent - fitted.descent) / 2;
-  let x = -fitted.width / 2;
-  context.save();
-  context.translate(tileWidth / 2, 0);
-  context.scale(Math.min(1, width / Math.max(fitted.width, 1)), 1);
-  for (const { text, font, bounds } of fitted.runs) {
+  const scale = Math.min(1, height / Math.max(ascent(fitted) + descent(fitted), 1));
+  const runs = fitted.map(run => measureRun(context, run, run.size * scale));
+  const runWidth = run => Math.min(run.bounds.width, run.budget);
+  const totalWidth = runs.reduce((sum, run) => sum + runWidth(run), gap);
+  const baseline = (qrBottom + tileHeight + ascent(runs) - descent(runs)) / 2;
+  let x = (tileWidth - totalWidth) / 2;
+  for (const run of runs) {
+    const { text, font, budget } = run;
     context.font = font;
-    context.fillText(text, x, baseline);
-    x += bounds.width;
+    context.fillText(text, x, baseline, budget);
+    x += runWidth(run) + gap;
   }
-  context.restore();
 }
 
 function makeTile(modules, caption) {
@@ -113,26 +112,22 @@ function makeTile(modules, caption) {
 
   const quietZone = 4;
   const moduleCount = modules.size + 2 * quietZone;
-  // Reserve space for the caption and the matching gap below it.
-  const captionLimit = (tileHeight - qrInset - 2.7) / (1 + quietZone / moduleCount);
-  const qrSize = caption.length ? Math.min(maxQrSize, captionLimit) : maxQrSize;
-  const unit = qrSize / moduleCount;
-  const qrLeft = (tileWidth - qrSize) / 2;
-  const qrTop = caption.length ? qrInset : (tileHeight - qrSize) / 2;
+  const unit = maxQrSize / moduleCount;
+  const qrTop = caption.length ? qrInset : (tileHeight - maxQrSize) / 2;
   const edge = (origin, index) => Math.round((origin + (index + quietZone) * unit) * pixelsPerMm) / pixelsPerMm;
   context.fillStyle = '#000';
   for (let row = 0; row < modules.size; row++) {
     const y = edge(qrTop, row);
     for (let column = 0; column < modules.size; column++) {
       if (!modules.get(row, column)) continue;
-      const x = edge(qrLeft, column);
-      context.fillRect(x, y, edge(qrLeft, column + 1) - x, edge(qrTop, row + 1) - y);
+      const x = edge(qrInset, column);
+      context.fillRect(x, y, edge(qrInset, column + 1) - x, edge(qrTop, row + 1) - y);
     }
   }
 
   if (caption.length) {
     const qrBottom = edge(qrTop, modules.size);
-    drawCaption(context, caption, qrBottom, qrTop + qrSize - qrBottom);
+    drawCaption(context, caption, qrBottom, qrTop + maxQrSize - qrBottom);
   }
   return canvas.toDataURL('image/png');
 }
@@ -171,7 +166,11 @@ form.addEventListener('submit', async (event) => {
   const currentGeneration = ++generation;
   generate.disabled = true;
   try {
-    const { modules } = QRCode.create(url.href, { errorCorrectionLevel: 'M' });
+    const options = { errorCorrectionLevel: 'M' };
+    let qr = QRCode.create(url.href, options);
+    // A denser grid uses less physical space for the required four-module border.
+    if (qr.version < 10) qr = QRCode.create(url.href, { ...options, version: 10 });
+    const { modules } = qr;
     if (modules.size > 77) {
       showError('이 크기로 읽기에는 링크가 너무 깁니다. 더 짧은 링크를 입력하세요.');
       link.focus();
@@ -181,7 +180,7 @@ form.addEventListener('submit', async (event) => {
     const name = artist.value.trim();
     const caption = [];
     if (title) caption.push({ text: `〈${title}〉`, weight: 500 });
-    if (name) caption.push({ text: `${title ? ' ' : ''}${name}`, weight: 400 });
+    if (name) caption.push({ text: name, weight: 400 });
     if (caption.length) {
       await Promise.allSettled(caption.map(({ text, weight }) =>
         document.fonts.load(`${weight} 16px "Noto Sans KR"`, text)));
