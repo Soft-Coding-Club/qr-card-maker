@@ -14,7 +14,7 @@ const liveStatus = document.querySelector('#status');
 
 const paper = { width: 210, height: 297 };
 const tileWidth = 51;
-const tileHeight = 58.6;
+const tileHeight = 54.8;
 const qrInset = 0.1;
 const maxQrSize = tileWidth - 2 * qrInset;
 const columns = 4;
@@ -71,7 +71,7 @@ function measureRun(context, run, size) {
   return { ...run, font, size, bounds: context.measureText(run.text) };
 }
 
-function drawCaption(context, caption, qrBottom, quietMargin) {
+function drawCaption(context, caption, qrEdge) {
   const gap = caption.length === 2 ? 0.7 : 0;
   const width = tileWidth - 1.5 - gap;
   const maxSize = 6;
@@ -85,12 +85,13 @@ function drawCaption(context, caption, qrBottom, quietMargin) {
   });
   const ascent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxAscent));
   const descent = runs => Math.max(...runs.map(run => run.bounds.actualBoundingBoxDescent));
-  const height = tileHeight - qrBottom - 2 * quietMargin;
+  const top = qrEdge + 0.15;
+  const height = tileHeight - top - 0.25;
   const scale = Math.min(1, height / Math.max(ascent(fitted) + descent(fitted), 1));
   const runs = fitted.map(run => measureRun(context, run, run.size * scale));
   const runWidth = run => Math.min(run.bounds.width, run.budget);
   const totalWidth = runs.reduce((sum, run) => sum + runWidth(run), gap);
-  const baseline = (qrBottom + tileHeight + ascent(runs) - descent(runs)) / 2;
+  const baseline = top + ascent(runs);
   let x = (tileWidth - totalWidth) / 2;
   for (const run of runs) {
     const { text, font, budget } = run;
@@ -126,8 +127,7 @@ function makeTile(modules, caption) {
   }
 
   if (caption.length) {
-    const qrBottom = edge(qrTop, modules.size);
-    drawCaption(context, caption, qrBottom, qrTop + maxQrSize - qrBottom);
+    drawCaption(context, caption, qrTop + maxQrSize);
   }
   return canvas.toDataURL('image/png');
 }
